@@ -13,12 +13,12 @@ dependencies = [
     "trimesh",
     "pyfqmr",
     "ome-types>=0.6.0",
-    "ome-zarr>=0.10.3",
+    "ome-zarr>=0.21.0",
     "tifffile>=2025.3.30",
     "cloud-volume>=12.6.3",
     "xarray>=2024.9.0",
     "xmltodict>=1.0.2",
-    "vitessce[all]>=3.9.8",
+    "vitessce[all]>=3.10.0",
 ]
 
 [dependency-groups]
