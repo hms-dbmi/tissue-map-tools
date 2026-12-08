@@ -215,7 +215,7 @@ def from_ome_zarr_raster_to_precomputed_raster(
     to_cloudvolume(
         arr=transposed,
         layer_type=layer_type,
-        cloudpath=precomputed_path,
+        cloudpath=str(precomputed_path),
         resolution=[pixel_sizes["x"], pixel_sizes["y"], pixel_sizes["z"]],
     )
     print(
@@ -341,7 +341,7 @@ def from_spatialdata_raster_to_precomputed_raster(
     to_cloudvolume(
         arr=transposed,
         layer_type=layer_type,
-        cloudpath=precomputed_path,
+        cloudpath=str(precomputed_path),
         resolution=(pixel_sizes["x"], pixel_sizes["y"], pixel_sizes["z"]),
         # voxel_offset=voxel_offset,
     )

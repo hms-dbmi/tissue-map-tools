@@ -12,8 +12,9 @@ requires-python = ">=3.12"
 dependencies = [
     "trimesh",
     "pyfqmr",
+    "dask[dataframe]",
     "ome-types>=0.6.0",
-    "ome-zarr>=0.21.0",
+    "ome-zarr>=0.15.0",
     "tifffile>=2025.3.30",
     "cloud-volume>=12.6.3",
     "xarray>=2024.9.0",
