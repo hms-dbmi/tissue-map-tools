@@ -4,7 +4,7 @@ from dirhash import dirhash
 import hashlib
 from tissue_map_tools.view import view_precomputed_in_neuroglancer
 from tissue_map_tools.igneous_converters import (
-    from_ome_zarr_04_raster_to_sharded_precomputed_raster_and_meshes,
+    from_ome_zarr_raster_to_sharded_precomputed_raster_and_meshes,
 )
 
 dataset_path = Path(__file__).parent.parent.parent / "data" / "gloms"
@@ -35,7 +35,7 @@ if not unzipped_path.exists() or CHECKSUM_UNZIPPED != dirhash(unzipped_path, "md
         f'unzip -o "{download_path}" -d "{raw_path}"', shell=True, check=True
     )
 ##
-from_ome_zarr_04_raster_to_sharded_precomputed_raster_and_meshes(
+from_ome_zarr_raster_to_sharded_precomputed_raster_and_meshes(
     ome_zarr_path=str(unzipped_path / "0"),
     precomputed_path=str(precomputed_path),
 )

@@ -28,7 +28,7 @@ from taskqueue import LocalTaskQueue
 from pathlib import Path
 from xarray import DataArray, DataTree
 from tissue_map_tools.converters import (
-    from_ome_zarr_04_raster_to_precomputed_raster,
+    from_ome_zarr_raster_to_precomputed_raster,
     from_spatialdata_raster_to_precomputed_raster,
     DEFAULT_UNITS_FACTOR,
 )
@@ -212,7 +212,7 @@ def from_precomputed_raster_to_precomputed_meshes(
         task_queue.execute()
 
 
-def from_ome_zarr_04_raster_to_sharded_precomputed_raster_and_meshes(
+def from_ome_zarr_raster_to_sharded_precomputed_raster_and_meshes(
     ome_zarr_path: str | Path,
     precomputed_path: str | Path,
     is_labels: bool | None = None,
@@ -228,7 +228,7 @@ def from_ome_zarr_04_raster_to_sharded_precomputed_raster_and_meshes(
     parallel: int | bool = True,
     sparse_progress: bool = True,
 ):
-    from_ome_zarr_04_raster_to_precomputed_raster(
+    from_ome_zarr_raster_to_precomputed_raster(
         ome_zarr_path=ome_zarr_path,
         precomputed_path=precomputed_path,
         is_labels=is_labels,
@@ -411,7 +411,7 @@ def from_mask_to_precomputed_raster_and_meshes(
     if fmt == "ome-zarr":
         if dims is not None or voxel_size_um is not None:
             raise ValueError("dims and voxel_size_um are only used for TIFF masks.")
-        from_ome_zarr_04_raster_to_sharded_precomputed_raster_and_meshes(
+        from_ome_zarr_raster_to_sharded_precomputed_raster_and_meshes(
             ome_zarr_path=str(mask_path), is_labels=True, **common
         )
         return

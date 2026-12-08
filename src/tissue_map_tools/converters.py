@@ -11,6 +11,7 @@ from dask.dataframe import DataFrame as DaskDataFrame
 from numpy.random import default_rng
 import pandas as pd
 import json
+import zarr
 import warnings
 
 from tissue_map_tools.utils import docstring_parameter
@@ -44,15 +45,44 @@ UNITS_FACTOR_DOCS = """\
 """
 
 
+# OME-Zarr (OME-NGFF) versions supported by `from_ome_zarr_raster_to_precomputed_raster`.
+# 0.4 is stored in Zarr v2 (`.zattrs`), 0.5 in Zarr v3 (`zarr.json`, under "ome").
+SUPPORTED_OME_ZARR_VERSIONS = ("0.4", "0.5")
+
+
+def get_ome_zarr_version(ome_zarr_path: str | Path) -> str:
+    """
+    Return the OME-Zarr version of an image (multiscales) group.
+
+    OME-Zarr 0.5 (Zarr v3) stores it in `attributes["ome"]["version"]`; OME-Zarr 0.4
+    (Zarr v2) stores it in `multiscales[0]["version"]`.
+    """
+    group = zarr.open_group(str(ome_zarr_path), mode="r")
+    attrs = group.attrs.asdict()
+    if "ome" in attrs:
+        version = attrs["ome"].get("version")
+    elif "multiscales" in attrs:
+        version = attrs["multiscales"][0].get("version")
+    else:
+        raise ValueError(
+            f"{ome_zarr_path} is not an OME-Zarr image: no 'ome' or 'multiscales' "
+            "metadata found. If you used bioformats2raw you may need to pass the path "
+            "to the subdirectory '0'."
+        )
+    if version is None:
+        raise ValueError(f"Could not determine the OME-Zarr version of {ome_zarr_path}.")
+    return str(version)
+
 @docstring_parameter(units_factor_docs=UNITS_FACTOR_DOCS)
-def from_ome_zarr_04_raster_to_precomputed_raster(
+def from_ome_zarr_raster_to_precomputed_raster(
     ome_zarr_path: str | Path,
     precomputed_path: str | Path,
     is_labels: bool | None = None,
     units_factor: int = DEFAULT_UNITS_FACTOR,
 ) -> None:
     """
-    Convert OME-Zarr v0.4 to Precomputed format.
+    Converts an OME-Zarr image (v0.4 or v0.5) to Neuroglancer Precomputed format. 
+    Only scale 0 is converted; scale 0 may have a scale transformation and an all-zero translation.
 
     Parameters
     ----------
@@ -71,6 +101,13 @@ def from_ome_zarr_04_raster_to_precomputed_raster(
     ome_zarr_path = Path(ome_zarr_path)
     if not ome_zarr_path.exists():
         raise FileNotFoundError(f"OME-Zarr path {ome_zarr_path} does not exist.")
+    version = get_ome_zarr_version(ome_zarr_path)
+    if version not in SUPPORTED_OME_ZARR_VERSIONS:
+        raise ValueError(
+            f"OME-Zarr version {version!r} is not supported (supported: "
+            f"{', '.join(SUPPORTED_OME_ZARR_VERSIONS)}). For SpatialData stores use "
+            "`from_spatialdata_raster_to_precomputed_raster`."
+    )
 
     reader = Reader(parse_url(ome_zarr_path))
     nodes = list(reader())
@@ -115,12 +152,16 @@ def from_ome_zarr_04_raster_to_precomputed_raster(
     # TODO: if the validation with ome-zarr-models-py worked, the code below would
     #  not be needed (and we could deal with the general case)
     transformations = node.metadata["coordinateTransformations"]
-    scale0 = transformations[0]
-    if len(scale0) > 1 or "scale" not in scale0[0]:
+    # scale 0 is a scale, optionally followed by a translation; ome-zarr-py >= 0.12
+    # always writes a (zero) translation, which we accept since the precomputed raster
+    # has no offset
+    scale0 = {t["type"]: t for t in transformations[0]}
+    if any(scale0.get("translation", {}).get("translation", [])):
         raise ValueError(
-            "Only scale transformations are currently supported, not scale + translation."
+            "Non-zero translations are not currently supported, got "
+            f"{scale0['translation']['translation']}."
         )
-    scale_factors = dict(zip(axes, scale0[0]["scale"]))
+    scale_factors = dict(zip(axes, scale0["scale"]["scale"]))
 
     if "t" in axes:
         if dask_data_scale0.shape[axes_index["t"]] == 1:
@@ -504,13 +545,13 @@ if __name__ == "__main__":
 
     precomputed_path = Path("/Users/macbook/Desktop/test_precomputed_points")
     if CREATE:
-        # from_ome_zarr_04_raster_to_precomputed_raster(
+        # from_ome_zarr_raster_to_precomputed_raster(
         #     ome_zarr_path="../../out/20_1_gloms/0",
         #     precomputed_path="../../out/20_1_gloms_precomputed",
         #     # is_labels=False,
         # )
         #
-        # from_ome_zarr_04_raster_to_precomputed_raster(
+        # from_ome_zarr_raster_to_precomputed_raster(
         #     ome_zarr_path="../../out/20_1_gloms/0",
         #     precomputed_path="../../out/20_1_gloms_precomputed",
         #     # is_labels=False,

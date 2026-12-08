@@ -185,14 +185,14 @@ view_precomputed_in_napari(
 
 ### `tissue_map_tools.converters`
 
-#### `from_ome_zarr_04_raster_to_precomputed_raster`
+#### `from_ome_zarr_raster_to_precomputed_raster`
 
 Converts an OME-Zarr v0.4 file to Neuroglancer Precomputed format.
 
 ```python
-from tissue_map_tools.converters import from_ome_zarr_04_raster_to_precomputed_raster
+from tissue_map_tools.converters import from_ome_zarr_raster_to_precomputed_raster
 
-from_ome_zarr_04_raster_to_precomputed_raster(
+from_ome_zarr_raster_to_precomputed_raster(
     ome_zarr_path: str | Path,
     precomputed_path: str | Path,
     is_labels: bool | None = None,  # auto-detected if None
@@ -296,16 +296,16 @@ from_spatialdata_raster_to_sharded_precomputed_raster_and_meshes(
 
 ---
 
-#### `from_ome_zarr_04_raster_to_sharded_precomputed_raster_and_meshes`
+#### `from_ome_zarr_raster_to_sharded_precomputed_raster_and_meshes`
 
-Same as above, but accepts an OME-Zarr v0.4 path as input.
+Same as above, but accepts an OME-Zarr (v0.4 or v0.5) path as input.
 
 ```python
 from tissue_map_tools.igneous_converters import (
-    from_ome_zarr_04_raster_to_sharded_precomputed_raster_and_meshes,
+    from_ome_zarr_raster_to_sharded_precomputed_raster_and_meshes,
 )
 
-from_ome_zarr_04_raster_to_sharded_precomputed_raster_and_meshes(
+from_ome_zarr_raster_to_sharded_precomputed_raster_and_meshes(
     ome_zarr_path: str | Path,
     precomputed_path: str | Path,
     is_labels: bool | None = None,
@@ -604,10 +604,10 @@ For CycIF or other OME-TIFF-based datasets (`examples/invasive/`, `examples/mela
 
 ```python
 from tissue_map_tools.igneous_converters import (
-    from_ome_zarr_04_raster_to_sharded_precomputed_raster_and_meshes,
+    from_ome_zarr_raster_to_sharded_precomputed_raster_and_meshes,
 )
 
-from_ome_zarr_04_raster_to_sharded_precomputed_raster_and_meshes(
+from_ome_zarr_raster_to_sharded_precomputed_raster_and_meshes(
     ome_zarr_path="./my_data/0",   # bioformats2raw output subdirectory
     precomputed_path="./out/precomputed",
     multiscale=True,
