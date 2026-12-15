@@ -143,6 +143,8 @@ def test_invalid_input(tmp_path, meshes, segment_names):
     with pytest.raises(ValueError):
         write_precomputed_legacy_meshes(meshes, mesh_dir, segment_names=segment_names)
     assert not (mesh_dir / "info").exists()
+
+
 def test_from_obj_missing_file(tmp_path):
     mesh_dir = tmp_path / "meshes"
     with pytest.raises(FileNotFoundError):
