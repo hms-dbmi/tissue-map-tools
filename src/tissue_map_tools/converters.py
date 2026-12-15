@@ -11,6 +11,8 @@ from dask.dataframe import DataFrame as DaskDataFrame
 from numpy.random import default_rng
 import pandas as pd
 import json
+import zarr
+import warnings
 
 from tissue_map_tools.utils import docstring_parameter
 from tissue_map_tools.data_model.annotations import (
@@ -25,6 +27,7 @@ from tissue_map_tools.data_model.annotations import (
 )
 from tissue_map_tools.data_model.annotations_utils import (
     from_pandas_column_to_annotation_property,
+    validate_points_dataframe,
 )
 from tissue_map_tools.data_model.shard_utils import (
     compute_annotation_shard_params,
@@ -42,15 +45,44 @@ UNITS_FACTOR_DOCS = """\
 """
 
 
+# OME-Zarr (OME-NGFF) versions supported by `from_ome_zarr_raster_to_precomputed_raster`.
+# 0.4 is stored in Zarr v2 (`.zattrs`), 0.5 in Zarr v3 (`zarr.json`, under "ome").
+SUPPORTED_OME_ZARR_VERSIONS = ("0.4", "0.5")
+
+
+def get_ome_zarr_version(ome_zarr_path: str | Path) -> str:
+    """
+    Return the OME-Zarr version of an image (multiscales) group.
+
+    OME-Zarr 0.5 (Zarr v3) stores it in `attributes["ome"]["version"]`; OME-Zarr 0.4
+    (Zarr v2) stores it in `multiscales[0]["version"]`.
+    """
+    group = zarr.open_group(str(ome_zarr_path), mode="r")
+    attrs = group.attrs.asdict()
+    if "ome" in attrs:
+        version = attrs["ome"].get("version")
+    elif "multiscales" in attrs:
+        version = attrs["multiscales"][0].get("version")
+    else:
+        raise ValueError(
+            f"{ome_zarr_path} is not an OME-Zarr image: no 'ome' or 'multiscales' "
+            "metadata found. If you used bioformats2raw you may need to pass the path "
+            "to the subdirectory '0'."
+        )
+    if version is None:
+        raise ValueError(f"Could not determine the OME-Zarr version of {ome_zarr_path}.")
+    return str(version)
+
 @docstring_parameter(units_factor_docs=UNITS_FACTOR_DOCS)
-def from_ome_zarr_04_raster_to_precomputed_raster(
+def from_ome_zarr_raster_to_precomputed_raster(
     ome_zarr_path: str | Path,
     precomputed_path: str | Path,
     is_labels: bool | None = None,
     units_factor: int = DEFAULT_UNITS_FACTOR,
 ) -> None:
     """
-    Convert OME-Zarr v0.4 to Precomputed format.
+    Converts an OME-Zarr image (v0.4 or v0.5) to Neuroglancer Precomputed format. 
+    Only scale 0 is converted; scale 0 may have a scale transformation and an all-zero translation.
 
     Parameters
     ----------
@@ -69,6 +101,13 @@ def from_ome_zarr_04_raster_to_precomputed_raster(
     ome_zarr_path = Path(ome_zarr_path)
     if not ome_zarr_path.exists():
         raise FileNotFoundError(f"OME-Zarr path {ome_zarr_path} does not exist.")
+    version = get_ome_zarr_version(ome_zarr_path)
+    if version not in SUPPORTED_OME_ZARR_VERSIONS:
+        raise ValueError(
+            f"OME-Zarr version {version!r} is not supported (supported: "
+            f"{', '.join(SUPPORTED_OME_ZARR_VERSIONS)}). For SpatialData stores use "
+            "`from_spatialdata_raster_to_precomputed_raster`."
+    )
 
     reader = Reader(parse_url(ome_zarr_path))
     nodes = list(reader())
@@ -113,12 +152,16 @@ def from_ome_zarr_04_raster_to_precomputed_raster(
     # TODO: if the validation with ome-zarr-models-py worked, the code below would
     #  not be needed (and we could deal with the general case)
     transformations = node.metadata["coordinateTransformations"]
-    scale0 = transformations[0]
-    if len(scale0) > 1 or "scale" not in scale0[0]:
+    # scale 0 is a scale, optionally followed by a translation; ome-zarr-py >= 0.12
+    # always writes a (zero) translation, which we accept since the precomputed raster
+    # has no offset
+    scale0 = {t["type"]: t for t in transformations[0]}
+    if any(scale0.get("translation", {}).get("translation", [])):
         raise ValueError(
-            "Only scale transformations are currently supported, not scale + translation."
+            "Non-zero translations are not currently supported, got "
+            f"{scale0['translation']['translation']}."
         )
-    scale_factors = dict(zip(axes, scale0[0]["scale"]))
+    scale_factors = dict(zip(axes, scale0["scale"]["scale"]))
 
     if "t" in axes:
         if dask_data_scale0.shape[axes_index["t"]] == 1:
@@ -160,6 +203,9 @@ def from_ome_zarr_04_raster_to_precomputed_raster(
         # axes_index = {ax: i for i, ax in enumerate(axes)}
 
     transposed = _transpose_dask_data_for_cloudvolume(dask_data_scale0, axes=axes)
+    if is_labels:
+        transposed = ensure_segmentation_dtype_supported_by_neuroglancer(transposed)
+ 
 
     pixel_sizes = {
         axis: round(units_factor * scale_factors[axis]) for axis in ["x", "y", "z"]
@@ -169,13 +215,55 @@ def from_ome_zarr_04_raster_to_precomputed_raster(
     to_cloudvolume(
         arr=transposed,
         layer_type=layer_type,
-        cloudpath=precomputed_path,
+        cloudpath=str(precomputed_path),
         resolution=[pixel_sizes["x"], pixel_sizes["y"], pixel_sizes["z"]],
     )
     print(
         f"Converted OME-Zarr data from {ome_zarr_path} to the Precomputed format ("
         f"{layer_type}) at {precomputed_path} with pixel sizes {pixel_sizes} and axes {_get_axes_cloudvolume(axes)}."
     )
+
+def ensure_segmentation_dtype_supported_by_neuroglancer(
+    arr: dask.array.Array,
+) -> dask.array.Array:
+    """
+    Make sure a label array has a dtype that Neuroglancer can display.
+
+    Neuroglancer's precomputed segmentation layers read unsigned integer labels; a
+    signed `int64` volume is written to the info file without error but then does not
+    show up in the viewer (`int64` is not in Neuroglancer's data type enum). Signed
+    integer labels are therefore cast to the unsigned type of the same width (`int64`
+    -> `uint64`, `int32` -> `uint32`; `int16` and `int8` -> `uint32`), after checking
+    that no label is negative. Unsigned integer labels are returned unchanged.
+
+    Raises
+    ------
+    ValueError
+        If the labels are not integers, or if a signed array contains negative values.
+    """
+    dtype = arr.dtype
+    if not np.issubdtype(dtype, np.integer):
+        raise ValueError(
+            f"Labels must have an integer dtype to be displayed as a Neuroglancer "
+            f"segmentation, got {dtype}."
+        )
+    if np.issubdtype(dtype, np.unsignedinteger):
+        return arr
+    min_value = int(arr.min().compute())
+    if min_value < 0:
+        raise ValueError(
+            f"Labels have dtype {dtype} and contain negative values (min = "
+            f"{min_value}), which cannot be represented in Neuroglancer's unsigned "
+            "segmentation labels. Please remap the labels first."
+        )
+    target = np.uint64 if dtype.itemsize == 8 else np.uint32
+    warnings.warn(
+        f"Casting labels from {dtype} to {np.dtype(target)}: Neuroglancer does not "
+        f"support signed integer segmentation data.",
+        stacklevel=3,
+    )
+    return arr.astype(target)
+
 
 
 def _get_axes_cloudvolume(
@@ -228,6 +316,9 @@ def from_spatialdata_raster_to_precomputed_raster(
     )
 
     layer_type = "segmentation" if model == sd.models.Labels3DModel else "image"
+    if layer_type == "segmentation":
+        transposed = ensure_segmentation_dtype_supported_by_neuroglancer(transposed)
+ 
 
     affine = transformation.to_affine_matrix(
         input_axes=("x", "y", "z"), output_axes=("x", "y", "z")
@@ -250,7 +341,7 @@ def from_spatialdata_raster_to_precomputed_raster(
     to_cloudvolume(
         arr=transposed,
         layer_type=layer_type,
-        cloudpath=precomputed_path,
+        cloudpath=str(precomputed_path),
         resolution=(pixel_sizes["x"], pixel_sizes["y"], pixel_sizes["z"]),
         # voxel_offset=voxel_offset,
     )
@@ -290,7 +381,7 @@ def from_spatialdata_points_to_precomputed_points(
 
     if isinstance(points, DaskDataFrame):
         points = points.compute()
-
+    validate_points_dataframe(points)
     spatial_columns = ["x", "y", "z"]
     xyz, kd_tree = get_coordinates_and_kd_tree(points)
     ##
@@ -454,13 +545,13 @@ if __name__ == "__main__":
 
     precomputed_path = Path("/Users/macbook/Desktop/test_precomputed_points")
     if CREATE:
-        # from_ome_zarr_04_raster_to_precomputed_raster(
+        # from_ome_zarr_raster_to_precomputed_raster(
         #     ome_zarr_path="../../out/20_1_gloms/0",
         #     precomputed_path="../../out/20_1_gloms_precomputed",
         #     # is_labels=False,
         # )
         #
-        # from_ome_zarr_04_raster_to_precomputed_raster(
+        # from_ome_zarr_raster_to_precomputed_raster(
         #     ome_zarr_path="../../out/20_1_gloms/0",
         #     precomputed_path="../../out/20_1_gloms_precomputed",
         #     # is_labels=False,
