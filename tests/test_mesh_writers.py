@@ -134,6 +134,8 @@ def test_existing_data_is_never_deleted(tmp_path):
         ({1: (np.zeros((3, 3)), [[0, 1, 3]])}, None),
         ({1: (np.zeros((4, 3)), [[0, 1, 2, 3]])}, None),
         ({1: (np.zeros((3, 3)), [[0, 1, 2]])}, {2: "missing"}),
+        # non-integer face indices would be silently truncated
+        ({1: (np.zeros((3, 3)), [[0, 1, 1.9]])}, None),
     ],
 )
 def test_invalid_input(tmp_path, meshes, segment_names):
@@ -141,3 +143,8 @@ def test_invalid_input(tmp_path, meshes, segment_names):
     with pytest.raises(ValueError):
         write_precomputed_legacy_meshes(meshes, mesh_dir, segment_names=segment_names)
     assert not (mesh_dir / "info").exists()
+def test_from_obj_missing_file(tmp_path):
+    mesh_dir = tmp_path / "meshes"
+    with pytest.raises(FileNotFoundError):
+        from_obj_to_precomputed_meshes([tmp_path / "missing.obj"], mesh_dir)
+    assert not mesh_dir.exists()

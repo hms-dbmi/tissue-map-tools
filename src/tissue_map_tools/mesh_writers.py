@@ -50,6 +50,8 @@ def encode_legacy_mesh_fragment(vertices: ArrayLike, faces: ArrayLike) -> bytes:
     """
     vertices = np.asarray(vertices, dtype="<f4")
     faces = np.asarray(faces)
+    if not np.issubdtype(faces.dtype, np.integer):
+        raise ValueError(f"faces must be integer indices, got dtype {faces.dtype}.")
     if vertices.ndim != 2 or vertices.shape[1] != 3:
         raise ValueError(f"vertices must have shape (N, 3), got {vertices.shape}.")
     if faces.ndim != 2 or faces.shape[1] != 3:
@@ -200,6 +202,8 @@ def from_obj_to_precomputed_meshes(
 
     meshes = {}
     for segment_id, obj_path in paths.items():
+        if not obj_path.is_file():
+            raise FileNotFoundError(f"OBJ file not found: {obj_path}")
         mesh = trimesh.load(obj_path, file_type="obj", force="mesh", process=False)
         if len(mesh.faces) == 0:
             raise ValueError(f"{obj_path} does not contain any face.")
