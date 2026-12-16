@@ -5,19 +5,21 @@ description = "Utilities for working with tissue maps and 3D spatial omics in Py
 readme = "README.md"
 authors = [
     { name = "Eric Moerth", email = "ericmoerth@g.harvard.edu" },
-    { name = "Luca Marconato", email = "luca.marconato@embl.de" }
+    { name = "Luca Marconato", email = "luca.marconato@embl.de" },
+    { name = "Tabassum Kakar", email = "tabassum_kakar@hms.harvard.edu" }
 ]
 requires-python = ">=3.12"
 dependencies = [
     "trimesh",
     "pyfqmr",
+    "dask[dataframe]",
     "ome-types>=0.6.0",
-    "ome-zarr>=0.10.3",
+    "ome-zarr>=0.15.0",
     "tifffile>=2025.3.30",
     "cloud-volume>=12.6.3",
     "xarray>=2024.9.0",
     "xmltodict>=1.0.2",
-    "vitessce[all]>=3.9.6",
+    "vitessce[all]>=3.10.0",
 ]
 
 [dependency-groups]
@@ -50,6 +52,8 @@ test = [
 ]
 
 [tool.uv]
+[tool.pytest.ini_options]
+pythonpath = ["."]
 default-groups = ["examples"]
 
 [build-system]
