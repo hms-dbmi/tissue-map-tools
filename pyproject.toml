@@ -22,14 +22,15 @@ dependencies = [
     "vitessce[all]>=3.10.1",
 ]
 
-[dependency-groups]
-# igneous-pipeline is GPL-3 licensed, so this group is intentionally left out of
-# `tool.uv.default-groups` below; install it explicitly (e.g. `uv sync --group extra`)
-# if you need the igneous-based mesh conversion helpers.
-extra = [
+[project.optional-dependencies]
+# igneous-pipeline is GPL-3 licensed, so it is kept separate from the core
+# dependencies and from `examples`; users have to opt in explicitly.
+igneous = [
     # https://github.com/seung-lab/igneous/issues/211#issuecomment-3366714308
     "igneous-pipeline>=4.32.0,!=4.33.0,!=4.34.0",
     "task-queue>=2.14.2",
+    # numcodecs 0.17.1 can't parse ".post0", which breaks `import zarr`
+    "zfpy!=1.0.1.post0",
 ]
 examples = [
     "dirhash>=0.5.0",
@@ -37,13 +38,16 @@ examples = [
     "napari-spatialdata>=0.5.5",
     "spatialdata>=0.7.0",
     "napari>=0.6.1",
-    "pyqt5>=5.15.11",
+    "pyqt6>=6.7.0",
     "fiona>=1.10.1",
     "setuptools<81",
     "anndata<0.13",
     "jupyterlab>=3",
     "jupyter-black",
 ]
+
+[dependency-groups]
+examples = ["tissue-map-tools[examples]"]
 dev = [
     "pre-commit>=4.2.0",
 ]
@@ -54,9 +58,9 @@ test = [
 [tool.uv]
 required-version = ">=0.5.4"
 default-groups = ["examples", "dev", "test"]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
-
 
 [build-system]
 requires = ["hatchling"]
