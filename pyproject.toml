@@ -23,8 +23,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# igneous-pipeline is GPL-3 licensed, so it is kept separate from the core
-# dependencies and from `examples`; users have to opt in explicitly.
+# igneous-pipeline is GPL-3 licensed, so it is not a core dependency; it is
+# only installed with the `igneous` or `examples` extras.
 igneous = [
     # https://github.com/seung-lab/igneous/issues/211#issuecomment-3366714308
     "igneous-pipeline>=4.32.0,!=4.33.0,!=4.34.0",
