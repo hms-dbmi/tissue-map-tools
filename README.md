@@ -207,7 +207,7 @@ Feedback and collaborations are very welcome! Please open a [GitHub issue](https
 git clone https://github.com/hms-dbmi/tissue-map-tools
 cd tissue-map-tools
 uv venv && source .venv/bin/activate
-uv sync  # installs examples, dev, and test groups
+uv sync  # installs examples (incl. GPL-3.0 igneous), dev, and test groups
 ```
 
 Adding/removing packages:

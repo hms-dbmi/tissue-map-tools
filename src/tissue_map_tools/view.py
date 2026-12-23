@@ -12,7 +12,7 @@ from tissue_map_tools.data_model.annotations_utils import parse_annotations
 from tissue_map_tools.utils import open_precomputed_root
 
 if TYPE_CHECKING:
-   import napari
+    import napari
 
 RNG = default_rng(42)
 
