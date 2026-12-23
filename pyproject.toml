@@ -19,7 +19,7 @@ dependencies = [
     "cloud-volume>=12.6.3",
     "xarray>=2024.9.0",
     "xmltodict>=1.0.2",
-    "vitessce[all]>=3.10.0",
+    "vitessce[all]>=3.10.1",
 ]
 
 [dependency-groups]
@@ -52,9 +52,11 @@ test = [
 ]
 
 [tool.uv]
+required-version = ">=0.5.4"
+default-groups = ["examples", "dev", "test"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
-default-groups = ["examples"]
+
 
 [build-system]
 requires = ["hatchling"]
