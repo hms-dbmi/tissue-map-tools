@@ -133,9 +133,9 @@ def view_precomputed_in_napari(
                 root_data_path=data_path, data_path=Path(data_path) / mesh_layer_name
             )
 
-        meshes = cv.mesh.get(segids=mesh_ids[1:])
+        meshes = cv.mesh.get(segids=[i for i in mesh_ids if i != 0])
 
-        random_colors = RNG.random((len(mesh_ids) + 1, 3))
+        random_colors = dict(zip(mesh_ids, RNG.random((len(mesh_ids), 3))))
 
         data_mins_xyz: list[float] = []
         data_maxs_xyz: list[float] = []
