@@ -112,6 +112,12 @@ print(viewer.get_viewer_url())  # share this URL
 ```
 
 ### Visualize in napari
+napari is optional. Install it with:
+
+```sh
+    pip install "napari[pyqt6]"
+```
+
 
 ```python
 from tissue_map_tools.view import view_precomputed_in_napari

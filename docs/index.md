@@ -66,7 +66,7 @@ git clone https://github.com/hms-dbmi/tissue-map-tools
 cd tissue-map-tools
 uv venv
 source .venv/bin/activate
-uv sync  # installs examples, dev, and test groups
+uv sync  # installs examples (incl. GPL-3.0 igneous), dev, and test groups
 ```
 
 ---
@@ -173,6 +173,12 @@ viewer = view_precomputed_in_neuroglancer(
 ```
 
 ### 4. Visualize in napari
+napari is optional. Install it with:
+
+```sh
+    pip install "napari[pyqt6]"
+```
+
 
 ```python
 from tissue_map_tools.view import view_precomputed_in_napari
@@ -797,9 +803,9 @@ See [docs/shard_binary_format.md](shard_binary_format.md) for the complete binar
 
 ## Requirements
 
-- Python ≥ 3.11
+- Python ≥ 3.12
 - Core dependencies: `cloudvolume`, `ome-zarr`, `zarr`, `numpy`, `dask`, `xarray`, `scikit-learn`, `pydantic`
-- Visualization: `neuroglancer`, `napari`, `napari-spatialdata`
+- Visualization: `neuroglancer`, `napari` (optional)
 - Spatial biology: `spatialdata`
 - Mesh generation (optional, GPL-3.0): `igneous-pipeline`, `task-queue`
 

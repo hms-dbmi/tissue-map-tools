@@ -20,6 +20,8 @@ dependencies = [
     "xarray>=2024.9.0",
     "xmltodict>=1.0.2",
     "vitessce[all]>=3.10.1",
+    "spatialdata>=0.7.0",
+    "neuroglancer>=2.41.2",
 ]
 
 [project.optional-dependencies]
