@@ -33,6 +33,7 @@ igneous = [
     "zfpy!=1.0.1.post0",
 ]
 examples = [
+    "tissue-map-tools[igneous]",
     "dirhash>=0.5.0",
     "neuroglancer>=2.41.2",
     "napari-spatialdata>=0.5.5",
@@ -58,9 +59,9 @@ test = [
 [tool.uv]
 required-version = ">=0.5.4"
 default-groups = ["examples", "dev", "test"]
-
 [tool.pytest.ini_options]
 pythonpath = ["."]
+
 
 [build-system]
 requires = ["hatchling"]

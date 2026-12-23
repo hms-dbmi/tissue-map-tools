@@ -48,7 +48,13 @@ pip install tissue-map-tools
 Mesh generation from segmentation masks requires the `igneous-pipeline` dependency, which is licensed under GPL-3.0. Install it separately if needed:
 
 ```sh
-pip install tissue-map-tools igneous-pipeline
+pip install "tissue-map-tools[igneous]"
+```
+
+To run the example notebooks, clone the repo and install:
+
+```sh
+pip install "tissue-map-tools[examples,igneous]"
 ```
 
 > If GPL-3.0 is incompatible with your use case, all other functionality (unsharded raster conversion, point annotations, visualization) remains available without it.
