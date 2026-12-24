@@ -1,9 +1,7 @@
 import webbrowser
-
-from typing import Any
+from typing import TYPE_CHECKING
 from pathlib import Path
 import warnings
-import napari
 import neuroglancer
 from cloudvolume import CloudVolume
 from numpy.random import default_rng
@@ -12,6 +10,9 @@ from tissue_map_tools.shard_util import get_ids_from_mesh_files
 from tissue_map_tools.data_model.annotations import find_annotations_from_cloud_volume
 from tissue_map_tools.data_model.annotations_utils import parse_annotations
 from tissue_map_tools.utils import open_precomputed_root
+
+if TYPE_CHECKING:
+    import napari
 
 RNG = default_rng(42)
 
@@ -88,9 +89,10 @@ def view_precomputed_in_napari(
     show_meshes: bool = True,
     show_points: bool = False,
     show_axes: bool = True,
-    viewer: napari.Viewer | None = None,
+    viewer: "napari.Viewer | None" = None,
     open: bool = True,
 ):
+    import napari
     if viewer is None:
         viewer = napari.Viewer(ndisplay=3)
 
@@ -131,9 +133,9 @@ def view_precomputed_in_napari(
                 root_data_path=data_path, data_path=Path(data_path) / mesh_layer_name
             )
 
-        meshes = cv.mesh.get(segids=mesh_ids[1:])
+        meshes = cv.mesh.get(segids=[i for i in mesh_ids if i != 0])
 
-        random_colors = RNG.random((len(mesh_ids) + 1, 3))
+        random_colors = dict(zip(mesh_ids, RNG.random((len(mesh_ids), 3))))
 
         data_mins_xyz: list[float] = []
         data_maxs_xyz: list[float] = []

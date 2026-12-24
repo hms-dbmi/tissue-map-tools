@@ -1,6 +1,6 @@
 [project]
 name = "tissue-map-tools"
-version = "0.1.0"
+version = "0.1.1"
 description = "Utilities for working with tissue maps and 3D spatial omics in Python, with a focus on mesh processing and visualization."
 readme = "README.md"
 authors = [
@@ -19,31 +19,38 @@ dependencies = [
     "cloud-volume>=12.6.3",
     "xarray>=2024.9.0",
     "xmltodict>=1.0.2",
-    "vitessce[all]>=3.10.0",
+    "vitessce[all]>=3.10.1",
+    "spatialdata>=0.7.0",
+    "neuroglancer>=2.41.2",
 ]
 
-[dependency-groups]
-# igneous-pipeline is GPL-3 licensed, so this group is intentionally left out of
-# `tool.uv.default-groups` below; install it explicitly (e.g. `uv sync --group extra`)
-# if you need the igneous-based mesh conversion helpers.
-extra = [
+[project.optional-dependencies]
+# igneous-pipeline is GPL-3 licensed, so it is not a core dependency; it is
+# only installed with the `igneous` or `examples` extras.
+igneous = [
     # https://github.com/seung-lab/igneous/issues/211#issuecomment-3366714308
     "igneous-pipeline>=4.32.0,!=4.33.0,!=4.34.0",
     "task-queue>=2.14.2",
+    # numcodecs 0.17.1 can't parse ".post0", which breaks `import zarr`
+    "zfpy!=1.0.1.post0",
 ]
 examples = [
+    "tissue-map-tools[igneous]",
     "dirhash>=0.5.0",
     "neuroglancer>=2.41.2",
     "napari-spatialdata>=0.5.5",
     "spatialdata>=0.7.0",
     "napari>=0.6.1",
-    "pyqt5>=5.15.11",
+    "pyqt6>=6.7.0",
     "fiona>=1.10.1",
     "setuptools<81",
     "anndata<0.13",
     "jupyterlab>=3",
     "jupyter-black",
 ]
+
+[dependency-groups]
+examples = ["tissue-map-tools[examples]"]
 dev = [
     "pre-commit>=4.2.0",
 ]
@@ -52,9 +59,11 @@ test = [
 ]
 
 [tool.uv]
+required-version = ">=0.5.4"
+default-groups = ["examples", "dev", "test"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
-default-groups = ["examples"]
+
 
 [build-system]
 requires = ["hatchling"]

@@ -50,7 +50,13 @@ pip install tissue-map-tools
 Mesh generation from segmentation masks requires `igneous-pipeline` (GPL-3.0 licensed — see [License](#license)):
 
 ```sh
-pip install tissue-map-tools igneous-pipeline
+pip install "tissue-map-tools[igneous]"
+```
+
+To run the example notebooks, clone the repo and install:
+
+```sh
+pip install "tissue-map-tools[examples,igneous]"
 ```
 
 ---
@@ -106,6 +112,12 @@ print(viewer.get_viewer_url())  # share this URL
 ```
 
 ### Visualize in napari
+napari is optional. Install it with:
+
+```sh
+    pip install "napari[pyqt6]"
+```
+
 
 ```python
 from tissue_map_tools.view import view_precomputed_in_napari
@@ -195,7 +207,7 @@ Feedback and collaborations are very welcome! Please open a [GitHub issue](https
 git clone https://github.com/hms-dbmi/tissue-map-tools
 cd tissue-map-tools
 uv venv && source .venv/bin/activate
-uv sync  # installs examples, dev, and test groups
+uv sync  # installs examples (incl. GPL-3.0 igneous), dev, and test groups
 ```
 
 Adding/removing packages:
